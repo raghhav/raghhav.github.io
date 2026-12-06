@@ -6,7 +6,7 @@ accounts files, then locks it. Usage:
 DATA_DIR must hold: nakeynails-pnl-monthly-2026-11-onward.csv,
 nakeynails-balance-sheet-monthly-2026-11-onward.csv, ledger-2026-11-onward.csv,
 amazon-transactions-monthly-usd.csv, the latest balances CSV (balances.csv) and
-notes.json ({"asof": "...", "notes": [[title, text], ...]}).
+notes.json ({"asof": "...", "pens": <pens in stock>, "notes": [[title, text], ...]}).
 Everything up to October 2026 is already locked in base.enc.json.
 """
 import csv, json, os, subprocess, sys, tempfile
@@ -27,7 +27,7 @@ def build(d):
     for m, row in bs.items():
         a = row['stock'] + row['ar_rel'] + row['ar_held']; e = row['contrib'] + row['payouts'] + row['cye'] + row['ret']
         assert abs(a - e) < 0.05, ('balance sheet does not balance', m, a, e)
-    return dict(pnl=pnl, bs=sorted(bs.values(), key=lambda r: r['month']), ledger=led, amazon=amz, balances=rd('balances.csv'), asof=notes['asof'], notes=notes['notes'])
+    return dict(pnl=pnl, bs=sorted(bs.values(), key=lambda r: r['month']), ledger=led, amazon=amz, balances=rd('balances.csv'), asof=notes['asof'], notes=notes['notes'], pens=notes.get('pens'))
 if __name__ == '__main__':
     data = build(sys.argv[1])
     with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f: json.dump(data, f); tmp = f.name
