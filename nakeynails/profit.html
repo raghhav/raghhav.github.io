@@ -237,7 +237,7 @@
   function cogsUnit(d) { const c = DATA.cogs.find((x) => d >= x.from && d <= x.to); return c ? c.usd : DATA.cogs[DATA.cogs.length - 1].usd; }
 
   function sum(from, to) {
-    const s = { units: 0, orders: 0, sales: 0, ship: 0, promo: 0, refund: 0, refFees: 0, refUnits: 0, referral: 0, fba: 0, storage: 0, sub: 0, inbound: 0, otherFee: 0, reimb: 0, liq: 0, ads: 0, adsEst: 0, cogs: 0, cogsLost: 0, lostUnits: 0, sessions: 0, pendUnits: 0, pendSales: 0, pendFees: 0, days: 0 };
+    const s = { units: 0, orders: 0, sales: 0, ship: 0, promo: 0, refund: 0, refFees: 0, refUnits: 0, referral: 0, fba: 0, storage: 0, sub: 0, inbound: 0, otherFee: 0, reimb: 0, liq: 0, ads: 0, adsEst: 0, cogs: 0, cogsLost: 0, lostUnits: 0, cogsMcf: 0, mcfUnits: 0, cogsRet: 0, retUnits: 0, sessions: 0, pendUnits: 0, pendSales: 0, pendFees: 0, days: 0 };
     for (const r of ROWS) { if (r.d < from || r.d > to) continue; s.days++; for (const k in s) if (k !== 'days' && r[k] != null) s[k] += r[k]; }
     const tax = st.tax ? DATA.adTax : 0;
     s.adTax = s.ads * tax;
@@ -247,7 +247,7 @@
     s.Ads = -(s.ads + s.adTax);
     s.Refund = s.refund + s.refFees;
     s.Fees = s.referral + s.fba + s.storage + s.sub + s.inbound + s.otherFee + s.reimb + s.liq + s.pendFees;
-    s.COGS = -(s.cogs + s.cogsLost);
+    s.COGS = -(s.cogs + s.cogsMcf + s.cogsLost - s.cogsRet);
     s.Gross = s.Sales + s.Promo + s.Ads + s.Refund + s.Fees + s.COGS;
     s.Expenses = 0;
     s.Net = s.Gross + s.Expenses;
@@ -307,8 +307,9 @@
     row('Promo', s.Promo);
     row('Advertising cost', s.Ads, { kids: [['Ad spend (Ads console)', -s.ads], ['18% tax on ads', -s.adTax]].concat(s.adsEst > 0 ? [['…of which spread from monthly totals', -s.adsEst]] : []) });
     row('Refund cost', s.Refund, { kids: [['Refunded to buyers', s.refund], ['Fees Amazon gave back', s.refFees]] });
-    row('Amazon fees', s.Fees, { kids: [['FBA pick & pack', s.fba], ['Referral fees', s.referral], ['Storage', s.storage], ['Selling plan subscription', s.sub], ['Inbound and shipment fees', s.inbound], ['Coupons, Vine and other fees', s.otherFee], ['Reimbursements for lost or damaged pens', s.reimb], ['Liquidation proceeds', s.liq], ['Fees on orders not shipped yet (estimate)', s.pendFees]] });
-    row('Cost of goods', s.COGS, { kids: [['Pens sold', -s.cogs], ['Lost or damaged pens written off (' + Math.round(s.lostUnits) + ')', -s.cogsLost]] });
+    row('Amazon fees', s.Fees, { kids: [['FBA pick & pack', s.fba], ['Referral fees', s.referral], ['Storage', s.storage], ['Selling plan subscription', s.sub], ['Inbound and shipment fees', s.inbound], ['Coupons, Vine and other fees', s.otherFee], ['Reimbursements from Amazon', s.reimb], ['Liquidation proceeds', s.liq], ['Fees on orders not shipped yet (estimate)', s.pendFees]] });
+    const n = (x) => Math.round(x).toLocaleString('en-US');
+    row('Cost of goods', s.COGS, { kids: [['Pens sold (' + n(s.Units) + ')', -s.cogs], ['Pens sent in multi-channel orders (' + n(s.mcfUnits) + ')', -s.cogsMcf], ['Pens Amazon lost or damaged (' + n(s.lostUnits) + ')', -s.cogsLost], ['Returned pens back in stock (' + n(s.retUnits) + ')', s.cogsRet]] });
     row('Gross profit', s.Gross, { b: true });
     row('Expenses', s.Expenses);
     row('Net profit', s.Net, { b: true, big: true });
