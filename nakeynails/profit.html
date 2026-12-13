@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Profit dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,300;8..60,400&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark; --bg:#0b0b0b; --panel:#1f1f1f; --well:#151515; --fg:#efefef; --fg2:#c6c6c6; --muted:#8a8a8a; --line:#2a2a2a; --line2:#3a3a3a; --key:#6e6e6e;
+    --ok:#73c364; --bad:#e69592; --c0:#6f9bff; --c1:#f0904f; --grid:#262626; --axis:#4a4a4a; --r:12px;
+    --serif:"Source Serif 4", "Iowan Old Style", "Palatino Linotype", serif; --sans:ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; }
+  * { box-sizing:border-box; }
+  html { background:var(--bg); }
+  body { margin:0; background:var(--bg); color:var(--fg); font-family:var(--sans); font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:84rem; margin:0 auto; padding:36px 28px 72px; display:flex; flex-direction:column; gap:24px; }
+  h1 { font-family:var(--serif); font-weight:400; font-size:2.15rem; letter-spacing:-.01em; line-height:1.15; margin:0; }
+  h2 { font-size:1.12rem; font-weight:500; margin:0; }
+  p { margin:0; max-width:72ch; }
+  a { color:var(--fg2); text-underline-offset:4px; text-decoration-color:var(--key); }
+  .muted { color:var(--muted); font-size:.86rem; line-height:1.55; }
+  b, .num, table { font-variant-numeric: lining-nums tabular-nums; }
+  .neg { color:var(--bad); }
+  .pos { color:var(--ok); }
+  header { position:relative; display:flex; flex-direction:column; gap:10px; padding-right:5rem; }
+  #lock { position:absolute; top:0; right:0; }
+  .btn { font:inherit; font-size:.86rem; padding:7px 14px; border:1px solid var(--line2); border-radius:10px; background:var(--panel); color:var(--fg); cursor:pointer; }
+  .btn:hover { border-color:var(--key); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:22px 24px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .periods { display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap:16px; }
+  .period { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:18px 20px; display:flex; flex-direction:column; gap:10px; text-align:left; font:inherit; color:inherit; cursor:pointer; }
+  .period:hover { border-color:var(--key); }
+  .period[aria-pressed="true"] { border-color:var(--fg2); }
+  .period .t { font-weight:500; }
+  .period .d { font-size:.8rem; color:var(--muted); }
+  .period .np { font-family:var(--serif); font-size:1.9rem; line-height:1.15; }
+  .period dl { display:grid; grid-template-columns:1fr auto; gap:3px 12px; margin:0; font-size:.86rem; }
+  .period dt { color:var(--muted); } .period dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; }
+  .controls label { font-size:.86rem; color:var(--muted); display:flex; align-items:center; gap:8px; }
+  select, input[type=date] { font:inherit; font-size:.9rem; color:var(--fg); background:var(--well); border:1px solid var(--line2); border-radius:10px; padding:7px 10px; }
+  input[type=checkbox] { accent-color:var(--fg2); width:16px; height:16px; }
+  .grid2 { display:grid; grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); gap:20px; align-items:start; }
+  @media (max-width: 60rem) { .grid2 { grid-template-columns: 1fr; } }
+  .pl { display:flex; flex-direction:column; }
+  .pl .r { display:grid; grid-template-columns: 1.2rem 1fr auto; align-items:center; gap:6px; padding:11px 2px; border-bottom:1px solid var(--line); }
+  .pl .r .v { font-variant-numeric:tabular-nums; text-align:right; }
+  .pl .r.x { cursor:pointer; } .pl .r.x:hover .l { text-decoration:underline; text-decoration-color:var(--key); text-underline-offset:4px; }
+  .pl .r .c { color:var(--muted); font-size:.8rem; transition:transform .15s; }
+  .pl .r[aria-expanded="true"] .c { transform:rotate(90deg); }
+  .pl .r.b { font-weight:600; }
+  .pl .r.big .v, .pl .r.big .l { font-size:1.05rem; font-weight:600; }
+  .pl .sub { display:none; }
+  .pl .sub.open { display:block; }
+  .pl .sub .r { padding:7px 2px 7px 0; color:var(--fg2); font-size:.88rem; border-bottom:1px dashed var(--line); }
+  .pl .sub .r .l { padding-left:10px; }
+  .chart { position:relative; min-height:280px; }
+  .chart svg { display:block; overflow:visible; font-family:var(--sans); }
+  .readout { display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; min-height:2.6em; font-size:.88rem; }
+  .readout .h { font-weight:600; } .readout .i { color:var(--muted); white-space:nowrap; } .readout .i b { color:var(--fg); font-weight:600; }
+  .legend { display:flex; flex-wrap:wrap; gap:16px; font-size:.86rem; color:var(--muted); }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px; }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:.86rem; }
+  th, td { text-align:right; padding:9px 12px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; position:sticky; left:0; background:var(--panel); }
+  th { color:var(--muted); font-weight:400; }
+  tr.tot td { font-weight:600; border-top:2px solid var(--fg2); }
+  tbody tr { cursor:pointer; } tbody tr:hover td { background:#262626; }
+  .seg { display:inline-flex; border:1px solid var(--line2); border-radius:10px; overflow:hidden; }
+  .seg button { font:inherit; font-size:.84rem; padding:6px 12px; background:var(--well); color:var(--fg2); border:0; cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--fg); color:#0b0b0b; }
+  details { font-size:.9rem; } summary { cursor:pointer; font-weight:500; }
+  details ul { margin:10px 0 0; padding-left:20px; display:flex; flex-direction:column; gap:6px; color:var(--fg2); max-width:80ch; }
+  #login { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px; }
+  #login form { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:32px; width:100%; max-width:23rem; display:flex; flex-direction:column; gap:14px; }
+  #login h2 { font-family:var(--serif); font-weight:400; font-size:1.6rem; }
+  #login label { font-size:.86rem; color:var(--muted); display:flex; flex-direction:column; gap:6px; }
+  #login input { font:inherit; color:var(--fg); background:var(--bg); border:1px solid var(--line2); border-radius:10px; padding:10px 12px; outline:none; }
+  #login button { font:inherit; font-weight:500; padding:10px; border-radius:10px; border:0; background:var(--fg); color:#0b0b0b; cursor:pointer; margin-top:4px; }
+  #msg { min-height:1.3em; font-size:.86rem; color:var(--bad); }
+  .tip { position:absolute; pointer-events:none; background:#111; border:1px solid var(--line2); border-radius:8px; padding:8px 10px; font-size:.82rem; line-height:1.45; white-space:nowrap; z-index:5; }
+  [hidden] { display:none !important; }
+  @media (max-width: 34rem) { .wrap { padding:22px 14px 56px; } .card, .period { padding:16px; } h1 { font-size:1.8rem; } }
+</style>
+</head>
+<body>
+<div id="login">
+  <form id="loginForm" autocomplete="on">
+    <h2>Profit dashboard</h2>
+    <p class="muted">Sign in with the same username and password as your accounts page.</p>
+    <label>Username<input name="username" id="user" autocomplete="username" required></label>
+    <label>Password<input name="password" id="pass" type="password" autocomplete="current-password" required></label>
+    <button id="go" type="submit">Open</button>
+    <div id="msg" role="status"></div>
+  </form>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <header>
+    <h1>NakeyNails profit</h1>
+    <p id="lede"></p>
+    <p class="muted">Worked out like Sellerboard, from every Seller Central transaction, your Ads console spend and your pen cost. Data to <span id="asof"></span>. <a href="./">Open your accounts</a></p>
+    <button class="btn" type="button" id="lock">Lock</button>
+  </header>
+
+  <section class="periods" id="periods" aria-label="Profit by period"></section>
+
+  <section class="card">
+    <div class="controls">
+      <label>Period <select id="preset"></select></label>
+      <label>From <input type="date" id="from"></label>
+      <label>To <input type="date" id="to"></label>
+      <label title="Your books count the 18% tax on ads. Sellerboard shows ad spend without it."><input type="checkbox" id="adtax" checked> Add 18% tax on ads</label>
+    </div>
+    <div class="grid2">
+      <div>
+        <h2 id="rangeTitle"></h2>
+        <div class="pl" id="pl"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+        <div class="controls" style="justify-content:space-between">
+          <div class="legend"><span><i style="background:var(--c0)"></i>Sales</span><span><i style="background:var(--ok)"></i>Net profit</span><span><i style="background:var(--bad)"></i>Loss</span></div>
+          <div class="seg" id="gran"><button type="button" data-g="day">Day</button><button type="button" data-g="week">Week</button><button type="button" data-g="month">Month</button></div>
+        </div>
+        <div class="readout" id="ro"></div>
+        <div class="chart" id="chart"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Month by month</h2>
+    <p class="muted">Click a month to see it in full above.</p>
+    <div class="scroll"><table id="mtab"></table></div>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>How these numbers are worked out</summary>
+      <ul id="notes"></ul>
+    </details>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const usd = (v, dp = 2) => (v < -0.004 ? '−' : '') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  const sgn = (v) => (v < -0.004 ? 'neg' : '');
+  const pct = (v) => (isFinite(v) ? (v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(2) + '%' : '—');
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const D = (s) => new Date(s + 'T00:00:00Z');
+  const addDays = (s, n) => iso(new Date(D(s).getTime() + n * 864e5));
+  const fmtD = (s) => d3.utcFormat('%-d %b %Y')(D(s));
+  const fmtM = (m) => d3.utcFormat('%B %Y')(D(m + '-01'));
+
+  async function unlock(user, pass) {
+    const keys = await (await fetch('keys.json', { cache: 'no-store' })).json();
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(user.trim().toLowerCase() + ':' + pass), 'PBKDF2', false, ['deriveKey']);
+    const kek = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(keys.salt), iterations: keys.iterations }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const pkcs8 = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(keys.iv) }, kek, b64(keys.private_key));
+    const priv = await crypto.subtle.importKey('pkcs8', pkcs8, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt']);
+    const blob = await (await fetch('profit.enc.json', { cache: 'no-store' })).json();
+    const raw = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, priv, b64(blob.key));
+    const k = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(blob.iv) }, k, b64(blob.data))));
+  }
+
+  $('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('go').disabled = true; $('msg').textContent = 'Opening…';
+    try {
+      const data = await unlock($('user').value, $('pass').value);
+      $('pass').value = '';
+      $('login').hidden = true; $('app').hidden = false;
+      start(data);
+    } catch (err) {
+      console.error(err);
+      $('msg').textContent = err && err.name === 'OperationError' ? 'Wrong username or password.' : 'Could not open the page. Check your connection and try again.';
+    } finally { $('go').disabled = false; }
+  });
+  $('lock').addEventListener('click', () => location.reload());
+
+  // ---------- model ----------
+  let DATA, ROWS, FIRST, LAST, TODAY;
+  const st = { from: null, to: null, tax: true, gran: 'day', open: new Set() };
+
+  function start(data) {
+    DATA = data;
+    const cols = data.cols;
+    ROWS = data.days.map((a) => { const o = {}; cols.forEach((c, i) => (o[c] = a[i])); return o; });
+    FIRST = data.first; LAST = data.last; TODAY = data.today;
+    $('asof').textContent = data.asof;
+    $('notes').replaceChildren(...data.notes.map((n) => el('li', null, n)));
+    buildPresets();
+    const p = presets().find((x) => x.k === 'mtd');
+    setRange(p.from, p.to, 'mtd');
+    $('adtax').addEventListener('change', () => { st.tax = $('adtax').checked; drawAll(); });
+    $('preset').addEventListener('change', () => { const p = presets().find((x) => x.k === $('preset').value); if (p) setRange(p.from, p.to, p.k); });
+    for (const id of ['from', 'to']) $(id).addEventListener('change', () => { if ($('from').value && $('to').value) setRange($('from').value <= $('to').value ? $('from').value : $('to').value, $('from').value <= $('to').value ? $('to').value : $('from').value, 'custom'); });
+    $('gran').addEventListener('click', (e) => { const g = e.target.dataset && e.target.dataset.g; if (g) { st.gran = g; drawChart(); } });
+    let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(drawChart, 120); });
+  }
+
+  function presets() {
+    const T = TODAY, m0 = T.slice(0, 7) + '-01';
+    const lm = iso(new Date(Date.UTC(+T.slice(0, 4), +T.slice(5, 7) - 2, 1)));
+    const lmEnd = addDays(m0, -1);
+    const y0 = T.slice(0, 4) + '-01-01';
+    return [
+      { k: 'today', n: 'Today', from: T, to: T },
+      { k: 'yesterday', n: 'Yesterday', from: addDays(T, -1), to: addDays(T, -1) },
+      { k: 'mtd', n: 'Month to date', from: m0, to: T },
+      { k: 'last7', n: 'Last 7 days', from: addDays(T, -7), to: addDays(T, -1) },
+      { k: 'last30', n: 'Last 30 days', from: addDays(T, -30), to: addDays(T, -1) },
+      { k: 'lm', n: 'Last month', from: lm, to: lmEnd },
+      { k: 'ytd', n: 'This year', from: y0, to: T },
+      { k: 'all', n: 'Since the start', from: FIRST, to: T },
+    ];
+  }
+  function buildPresets() {
+    const sel = $('preset');
+    sel.replaceChildren(...presets().map((p) => { const o = el('option', null, p.n); o.value = p.k; return o; }), Object.assign(el('option', null, 'Custom range'), { value: 'custom' }));
+    $('from').min = $('to').min = FIRST; $('from').max = $('to').max = TODAY;
+  }
+  function setRange(from, to, key) {
+    st.from = from; st.to = to; st.key = key;
+    $('preset').value = key; $('from').value = from; $('to').value = to;
+    drawAll();
+  }
+
+  function cogsUnit(d) { const c = DATA.cogs.find((x) => d >= x.from && d <= x.to); return c ? c.usd : DATA.cogs[DATA.cogs.length - 1].usd; }
+
+  function sum(from, to) {
+    const s = { units: 0, orders: 0, sales: 0, ship: 0, promo: 0, refund: 0, refFees: 0, refUnits: 0, referral: 0, fba: 0, storage: 0, sub: 0, inbound: 0, otherFee: 0, reimb: 0, liq: 0, ads: 0, adsEst: 0, cogs: 0, cogsLost: 0, lostUnits: 0, sessions: 0, pendUnits: 0, pendSales: 0, pendFees: 0, days: 0 };
+    for (const r of ROWS) { if (r.d < from || r.d > to) continue; s.days++; for (const k in s) if (k !== 'days' && r[k] != null) s[k] += r[k]; }
+    const tax = st.tax ? DATA.adTax : 0;
+    s.adTax = s.ads * tax;
+    s.Sales = s.sales + s.ship + s.pendSales;
+    s.Units = s.units + s.pendUnits;
+    s.Promo = s.promo;
+    s.Ads = -(s.ads + s.adTax);
+    s.Refund = s.refund + s.refFees;
+    s.Fees = s.referral + s.fba + s.storage + s.sub + s.inbound + s.otherFee + s.reimb + s.liq + s.pendFees;
+    s.COGS = -(s.cogs + s.cogsLost);
+    s.Gross = s.Sales + s.Promo + s.Ads + s.Refund + s.Fees + s.COGS;
+    s.Expenses = 0;
+    s.Net = s.Gross + s.Expenses;
+    s.Payout = s.Sales + s.Promo + s.Refund + s.Fees;
+    s.TACOS = s.Sales ? -s.Ads / s.Sales : NaN;
+    s.RefPct = s.Units ? s.refUnits / s.Units : NaN;
+    s.Margin = s.Sales ? s.Net / s.Sales : NaN;
+    s.ROI = s.COGS ? s.Net / -s.COGS : NaN;
+    s.USP = s.sessions ? s.Units / s.sessions : NaN;
+    return s;
+  }
+
+  function drawAll() { drawPeriods(); drawPL(); drawChart(); drawMonths(); drawLede(); }
+
+  function drawLede() {
+    const s = sum(FIRST, TODAY);
+    const B = (t, c) => { const b = el('b', c, t); return b; };
+    $('lede').replaceChildren('Since the first sale, NakeyNails has sold ', B(Math.round(s.Units).toLocaleString('en-US') + ' pens'), ' for ', B(usd(s.Sales, 0)), ' and made a net ' + (s.Net < 0 ? 'loss' : 'profit') + ' of ', B(usd(Math.abs(s.Net), 0)), ' after Amazon fees, ads and pen cost.');
+  }
+
+  function drawPeriods() {
+    const host = $('periods'); host.replaceChildren();
+    const ps = presets().filter((p) => ['today', 'yesterday', 'mtd', 'lm'].includes(p.k));
+    for (const p of ps) {
+      const s = sum(p.from, p.to);
+      const b = el('button', 'period'); b.type = 'button'; b.setAttribute('aria-pressed', String(st.key === p.k));
+      b.append(el('span', 't', p.n), el('span', 'd', p.from === p.to ? fmtD(p.from) : fmtD(p.from) + ' – ' + fmtD(p.to)));
+      b.append(el('span', 'np ' + sgn(s.Net), usd(s.Net)));
+      const dl = el('dl');
+      for (const [k, v, c] of [['Sales', usd(s.Sales)], ['Units', String(Math.round(s.Units))], ['Ads', usd(s.Ads), sgn(s.Ads)], ['Amazon payout', usd(s.Payout)]]) dl.append(el('dt', null, k), el('dd', c || null, v));
+      b.append(dl);
+      b.addEventListener('click', () => setRange(p.from, p.to, p.k));
+      host.append(b);
+    }
+  }
+
+  function drawPL() {
+    const s = sum(st.from, st.to);
+    $('rangeTitle').textContent = st.from === st.to ? fmtD(st.from) : fmtD(st.from) + ' – ' + fmtD(st.to);
+    const host = $('pl'); host.replaceChildren();
+    const row = (label, val, opts = {}) => {
+      const r = el('div', 'r' + (opts.b ? ' b' : '') + (opts.big ? ' big' : '') + (opts.kids ? ' x' : ''));
+      r.append(el('span', 'c', opts.kids ? '›' : ''), el('span', 'l', label), el('span', 'v ' + (opts.plain ? '' : sgn(typeof val === 'number' ? val : 0)), typeof val === 'number' ? (opts.int ? Math.round(val).toLocaleString('en-US') : opts.pct ? pct(val) : usd(val)) : val));
+      host.append(r);
+      if (opts.kids) {
+        const sub = el('div', 'sub' + (st.open.has(label) ? ' open' : ''));
+        r.setAttribute('aria-expanded', String(st.open.has(label))); r.tabIndex = 0; r.setAttribute('role', 'button');
+        for (const [l2, v2, o2] of opts.kids) { const rr = el('div', 'r'); rr.append(el('span', 'c', ''), el('span', 'l', l2), el('span', 'v ' + (o2 && o2.int ? '' : sgn(v2)), o2 && o2.int ? Math.round(v2).toLocaleString('en-US') : usd(v2))); sub.append(rr); }
+        const tog = () => { const o = !st.open.has(label); o ? st.open.add(label) : st.open.delete(label); sub.classList.toggle('open', o); r.setAttribute('aria-expanded', String(o)); };
+        r.addEventListener('click', tog); r.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
+        host.append(sub);
+      }
+    };
+    const cu = cogsUnit(st.to);
+    row('Sales', s.Sales, { kids: [['Product sales (shipped orders)', s.sales], ['Shipping income, less shipping promos', s.ship], ['Orders not shipped yet (estimate)', s.pendSales]] });
+    row('Units', s.Units, { int: true, plain: true, kids: [['Units in shipped orders', s.units, { int: true }], ['Units not shipped yet', s.pendUnits, { int: true }], ['Orders', s.orders, { int: true }], ['Units refunded', s.refUnits, { int: true }]] });
+    row('Promo', s.Promo);
+    row('Advertising cost', s.Ads, { kids: [['Ad spend (Ads console)', -s.ads], ['18% tax on ads', -s.adTax]].concat(s.adsEst > 0 ? [['…of which spread from monthly totals', -s.adsEst]] : []) });
+    row('Refund cost', s.Refund, { kids: [['Refunded to buyers', s.refund], ['Fees Amazon gave back', s.refFees]] });
+    row('Amazon fees', s.Fees, { kids: [['FBA pick & pack', s.fba], ['Referral fees', s.referral], ['Storage', s.storage], ['Selling plan subscription', s.sub], ['Inbound and shipment fees', s.inbound], ['Coupons, Vine and other fees', s.otherFee], ['Reimbursements for lost or damaged pens', s.reimb], ['Liquidation proceeds', s.liq], ['Fees on orders not shipped yet (estimate)', s.pendFees]] });
+    row('Cost of goods', s.COGS, { kids: [['Pens sold', -s.cogs], ['Lost or damaged pens written off (' + Math.round(s.lostUnits) + ')', -s.cogsLost]] });
+    row('Gross profit', s.Gross, { b: true });
+    row('Expenses', s.Expenses);
+    row('Net profit', s.Net, { b: true, big: true });
+    row('Estimated payout', s.Payout, { plain: true });
+    row('TACOS', s.TACOS, { pct: true, plain: true });
+    row('Refunds', s.RefPct, { pct: true, plain: true });
+    row('Margin', s.Margin, { pct: true, plain: true });
+    row('ROI', s.ROI, { pct: true, plain: true });
+    row('Sessions', s.sessions, { int: true, plain: true });
+    row('Unit session percentage', s.USP, { pct: true, plain: true });
+    const note = el('p', 'muted'); note.style.marginTop = '10px';
+    note.textContent = 'Pen cost in this range: ' + usd(cu) + ' each. Estimated payout is what Amazon pays you before ads, which are billed to your card.';
+    host.append(note);
+  }
+
+  function bucket(d, g) { if (g === 'day') return d; if (g === 'month') return d.slice(0, 7) + '-01'; const t = D(d); const wd = (t.getUTCDay() + 6) % 7; return addDays(d, -wd); }
+
+  function drawChart() {
+    const host = $('chart'); host.replaceChildren();
+    document.querySelectorAll('#gran button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.g === st.gran)));
+    const days = []; for (let d = st.from; d <= st.to; d = addDays(d, 1)) days.push(d);
+    let g = st.gran; if (g === 'day' && days.length > 120) g = 'week'; if (g === 'week' && days.length > 700) g = 'month';
+    const keys = [...new Set(days.map((d) => bucket(d, g)))];
+    const data = keys.map((k) => { const end = g === 'day' ? k : g === 'week' ? addDays(k, 6) : iso(new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7), 0))); const f = k < st.from ? st.from : k, t = end > st.to ? st.to : end; const s = sum(f, t); return { k, f, t, sales: s.Sales, net: s.Net, units: s.Units, ads: -s.Ads }; });
+    const W = Math.max(280, host.clientWidth), H = W > 600 ? 340 : 260, m = { t: 10, r: 8, b: 26, l: 56 };
+    const x = d3.scaleBand().domain(keys).range([m.l, W - m.r]).padding(0.25);
+    const lo = Math.min(0, d3.min(data, (d) => d.net)), hi = Math.max(1, d3.max(data, (d) => Math.max(d.sales, d.net)));
+    const y = d3.scaleLinear().domain([lo, hi]).nice().range([H - m.b, m.t]);
+    const svg = d3.select(host).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Sales and net profit by ' + g);
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat((v) => (v < 0 ? '−$' : '$') + d3.format('~s')(Math.abs(v)))).call((a) => { a.select('.domain').remove(); a.selectAll('line').attr('stroke', 'var(--grid)'); a.selectAll('text').attr('fill', 'var(--muted)').attr('font-size', 11); });
+    const fmtTick = g === 'month' ? d3.utcFormat('%b %y') : d3.utcFormat('%-d %b');
+    const every = Math.max(1, Math.ceil(keys.length / Math.floor((W - m.l) / 64)));
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(keys.filter((_, i) => i % every === 0)).tickFormat((k) => fmtTick(D(k))).tickSize(0)).call((a) => { a.select('.domain').attr('stroke', 'var(--axis)'); a.selectAll('text').attr('fill', 'var(--muted)').attr('font-size', 11).attr('dy', '1em'); });
+    const bw = x.bandwidth();
+    svg.append('g').selectAll('rect').data(data).join('rect').attr('x', (d) => x(d.k)).attr('width', bw / 2).attr('y', (d) => y(Math.max(0, d.sales))).attr('height', (d) => Math.abs(y(d.sales) - y(0))).attr('fill', 'var(--c0)').attr('opacity', .85).attr('rx', 1);
+    svg.append('g').selectAll('rect').data(data).join('rect').attr('x', (d) => x(d.k) + bw / 2).attr('width', bw / 2).attr('y', (d) => y(Math.max(0, d.net))).attr('height', (d) => Math.abs(y(d.net) - y(0))).attr('fill', (d) => (d.net < 0 ? 'var(--bad)' : 'var(--ok)')).attr('rx', 1);
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', 'var(--axis)');
+    const ro = $('ro');
+    const show = (d) => { ro.replaceChildren(el('span', 'h', d.f === d.t ? fmtD(d.f) : fmtD(d.f) + ' – ' + fmtD(d.t))); for (const [k, v, c] of [['Sales', usd(d.sales)], ['Units', String(Math.round(d.units))], ['Ads', usd(d.ads)], ['Net profit', usd(d.net), sgn(d.net)]]) { const i = el('span', 'i', k + ' '); i.append(el('b', c || null, v)); ro.append(i); } };
+    const tot = { f: st.from, t: st.to, ...(() => { const s = sum(st.from, st.to); return { sales: s.Sales, net: s.Net, units: s.Units, ads: -s.Ads }; })() };
+    show(tot);
+    const hl = svg.append('rect').attr('fill', '#ffffff').attr('opacity', 0).attr('pointer-events', 'none');
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+      .on('mousemove touchstart', (ev) => { const [px] = d3.pointer(ev.touches ? ev.touches[0] : ev); const i = Math.max(0, Math.min(keys.length - 1, Math.floor((px - m.l) / (x.step())))); const d = data[i]; if (!d) return; show(d); hl.attr('x', x(d.k) - x.step() * x.paddingInner() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).attr('opacity', .05); })
+      .on('mouseleave', () => { show(tot); hl.attr('opacity', 0); })
+      .on('click', (ev) => { const [px] = d3.pointer(ev); const i = Math.max(0, Math.min(keys.length - 1, Math.floor((px - m.l) / x.step()))); const d = data[i]; if (d && (d.f !== st.from || d.t !== st.to)) setRange(d.f, d.t, 'custom'); });
+  }
+
+  function drawMonths() {
+    const months = []; for (let m = FIRST.slice(0, 7); m <= TODAY.slice(0, 7); m = iso(new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 1))).slice(0, 7)) months.push(m);
+    const cols = [['Month'], ['Sales', 'Sales'], ['Units', 'Units', 1], ['Ads', 'Ads'], ['Amazon fees', 'Fees'], ['Refunds', 'Refund'], ['Cost of goods', 'COGS'], ['Net profit', 'Net'], ['Margin', 'Margin', 2], ['TACOS', 'TACOS', 2]];
+    const t = $('mtab'); t.replaceChildren();
+    const thead = el('thead'), hr = el('tr'); cols.forEach((c) => hr.append(el('th', null, c[0]))); thead.append(hr); t.append(thead);
+    const tb = el('tbody');
+    const cell = (s, c) => { const v = s[c[1]]; return el('td', c[2] === 2 ? '' : c[2] === 1 ? '' : sgn(v), c[2] === 2 ? pct(v) : c[2] === 1 ? Math.round(v).toLocaleString('en-US') : usd(v, 0)); };
+    for (const m of months.slice().reverse()) {
+      const f = m + '-01', to = iso(new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)));
+      const s = sum(f, to > TODAY ? TODAY : to); if (!s.days) continue;
+      const tr = el('tr'); tr.append(el('td', null, fmtM(m) + (to > TODAY ? ' (so far)' : '')));
+      cols.slice(1).forEach((c) => tr.append(cell(s, c)));
+      tr.addEventListener('click', () => { setRange(f < FIRST ? FIRST : f, to > TODAY ? TODAY : to, 'custom'); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      tb.append(tr);
+    }
+    t.append(tb);
+    const s = sum(FIRST, TODAY); const tf = el('tfoot'), tr = el('tr', 'tot'); tr.append(el('td', null, 'Since the start')); cols.slice(1).forEach((c) => tr.append(cell(s, c))); tf.append(tr); t.append(tf);
+  }
+})();
+</script>
+</body>
+</html>
