@@ -5,7 +5,7 @@
 DATA_DIR holds (none of these are committed; they stay in the Claude project):
   amazon_daily.csv     one row per Pacific-time day from Seller Central transactions
                        (sales by order date; refunds, fees and reimbursements by posting date)
-  ads_daily.csv        date,spend  from the Ads console (spend before tax)
+  ads_daily.csv        date,spend,estimated,sales  from the Ads console (spend before tax; sales = sales the console credits to ads)
   traffic_daily.csv    date,sessions  from Business Reports
   config.json          {"today": "YYYY-MM-DD", "asof": "...", "adTax": 0.18,
                         "batches": [{"name":..., "units": N, "usd": cost}, ...], "notes": [...]}
@@ -28,6 +28,7 @@ cfg = json.load(open(os.path.join(src, 'config.json')))
 amz = {r['d']: r for r in csv.DictReader(open(os.path.join(src, 'amazon_daily.csv')))}
 ads = {r['date']: float(r['spend']) for r in csv.DictReader(open(os.path.join(src, 'ads_daily.csv')))}
 ads_est = {r['date'] for r in csv.DictReader(open(os.path.join(src, 'ads_daily.csv'))) if r.get('estimated') == '1'}
+ads_sales = {r['date']: float(r.get('sales') or 0) for r in csv.DictReader(open(os.path.join(src, 'ads_daily.csv')))}
 traffic = {r['date']: int(r['sessions']) for r in csv.DictReader(open(os.path.join(src, 'traffic_daily.csv')))}
 
 first = min(list(amz) + list(ads))
@@ -58,7 +59,7 @@ def put(n):
     lots.insert(0, [n, last])
     return n * last
 
-cols = ['d'] + F + ['ads', 'adsEst', 'cogs', 'cogsLost', 'sessions', 'cost', 'cogsMcf', 'cogsRet']
+cols = ['d'] + F + ['ads', 'adsEst', 'cogs', 'cogsLost', 'sessions', 'cost', 'cogsMcf', 'cogsRet', 'adSales']
 rows = []
 d = date.fromisoformat(first)
 while d.isoformat() <= today:
@@ -72,7 +73,7 @@ while d.isoformat() <= today:
     back = put(round(v['retUnits'])) if v['retUnits'] else 0.0
     spend = ads.get(k, 0.0)
     rows.append([k] + [round(v[f], 2) for f in F] + [round(spend, 2), round(spend, 2) if k in ads_est else 0, round(cogs, 2), round(lost, 2),
-                traffic.get(k, 0), unit_cost, round(mcf, 2), round(back, 2)])
+                traffic.get(k, 0), unit_cost, round(mcf, 2), round(back, 2), round(ads_sales.get(k, 0.0), 2)])
     d += timedelta(days=1)
 
 # date ranges for each batch's cost, for the page's "pen cost" line

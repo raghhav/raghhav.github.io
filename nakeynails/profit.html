@@ -237,7 +237,7 @@
   function cogsUnit(d) { const c = DATA.cogs.find((x) => d >= x.from && d <= x.to); return c ? c.usd : DATA.cogs[DATA.cogs.length - 1].usd; }
 
   function sum(from, to) {
-    const s = { units: 0, orders: 0, sales: 0, ship: 0, promo: 0, refund: 0, refFees: 0, refUnits: 0, referral: 0, fba: 0, storage: 0, sub: 0, inbound: 0, otherFee: 0, reimb: 0, liq: 0, ads: 0, adsEst: 0, cogs: 0, cogsLost: 0, lostUnits: 0, cogsMcf: 0, mcfUnits: 0, cogsRet: 0, retUnits: 0, sessions: 0, pendUnits: 0, pendSales: 0, pendFees: 0, days: 0 };
+    const s = { units: 0, orders: 0, sales: 0, ship: 0, promo: 0, refund: 0, refFees: 0, refUnits: 0, referral: 0, fba: 0, storage: 0, sub: 0, inbound: 0, otherFee: 0, reimb: 0, liq: 0, ads: 0, adsEst: 0, cogs: 0, cogsLost: 0, lostUnits: 0, cogsMcf: 0, mcfUnits: 0, cogsRet: 0, retUnits: 0, adSales: 0, sessions: 0, pendUnits: 0, pendSales: 0, pendFees: 0, days: 0 };
     for (const r of ROWS) { if (r.d < from || r.d > to) continue; s.days++; for (const k in s) if (k !== 'days' && r[k] != null) s[k] += r[k]; }
     const tax = st.tax ? DATA.adTax : 0;
     s.adTax = s.ads * tax;
@@ -253,6 +253,7 @@
     s.Net = s.Gross + s.Expenses;
     s.Payout = s.Sales + s.Promo + s.Refund + s.Fees;
     s.TACOS = s.Sales ? -s.Ads / s.Sales : NaN;
+    s.ACOS = s.adSales ? s.ads / s.adSales : NaN;
     s.RefPct = s.Units ? s.refUnits / s.Units : NaN;
     s.Margin = s.Sales ? s.Net / s.Sales : NaN;
     s.ROI = s.COGS ? s.Net / -s.COGS : NaN;
@@ -295,7 +296,7 @@
       if (opts.kids) {
         const sub = el('div', 'sub' + (st.open.has(label) ? ' open' : ''));
         r.setAttribute('aria-expanded', String(st.open.has(label))); r.tabIndex = 0; r.setAttribute('role', 'button');
-        for (const [l2, v2, o2] of opts.kids) { const rr = el('div', 'r'); rr.append(el('span', 'c', ''), el('span', 'l', l2), el('span', 'v ' + (o2 && o2.int ? '' : sgn(v2)), o2 && o2.int ? Math.round(v2).toLocaleString('en-US') : usd(v2))); sub.append(rr); }
+        for (const [l2, v2, o2] of opts.kids) { const rr = el('div', 'r'); const pl = o2 && (o2.int || o2.pct || o2.plain); rr.append(el('span', 'c', ''), el('span', 'l', l2), el('span', 'v ' + (pl ? '' : sgn(v2)), o2 && o2.int ? Math.round(v2).toLocaleString('en-US') : o2 && o2.pct ? pct(v2) : usd(v2))); sub.append(rr); }
         const tog = () => { const o = !st.open.has(label); o ? st.open.add(label) : st.open.delete(label); sub.classList.toggle('open', o); r.setAttribute('aria-expanded', String(o)); };
         r.addEventListener('click', tog); r.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
         host.append(sub);
@@ -305,7 +306,7 @@
     row('Sales', s.Sales, { kids: [['Product sales (shipped orders)', s.sales], ['Shipping income, less shipping promos', s.ship], ['Orders not shipped yet (estimate)', s.pendSales]] });
     row('Units', s.Units, { int: true, plain: true, kids: [['Units in shipped orders', s.units, { int: true }], ['Units not shipped yet', s.pendUnits, { int: true }], ['Orders', s.orders, { int: true }], ['Units refunded', s.refUnits, { int: true }]] });
     row('Promo', s.Promo);
-    row('Advertising cost', s.Ads, { kids: [['Ad spend (Ads console)', -s.ads], ['18% tax on ads', -s.adTax]].concat(s.adsEst > 0 ? [['…of which spread from monthly totals', -s.adsEst]] : []) });
+    row('Advertising cost', s.Ads, { kids: [['Ad spend (Ads console)', -s.ads], ['18% tax on ads', -s.adTax]].concat(s.adsEst > 0 ? [['…of which spread from monthly totals', -s.adsEst]] : [], [['Sales from ads (Ads console)', s.adSales, { plain: true }], ['ACOS (ad spend ÷ sales from ads)', s.ACOS, { pct: true }]]) });
     row('Refund cost', s.Refund, { kids: [['Refunded to buyers', s.refund], ['Fees Amazon gave back', s.refFees]] });
     row('Amazon fees', s.Fees, { kids: [['FBA pick & pack', s.fba], ['Referral fees', s.referral], ['Storage', s.storage], ['Selling plan subscription', s.sub], ['Inbound and shipment fees', s.inbound], ['Coupons, Vine and other fees', s.otherFee], ['Reimbursements from Amazon', s.reimb], ['Liquidation proceeds', s.liq], ['Fees on orders not shipped yet (estimate)', s.pendFees]] });
     const n = (x) => Math.round(x).toLocaleString('en-US');
