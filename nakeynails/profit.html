@@ -32,6 +32,12 @@
   .period { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:18px 20px; display:flex; flex-direction:column; gap:10px; text-align:left; font:inherit; color:inherit; cursor:pointer; }
   .period:hover { border-color:var(--key); }
   .period[aria-pressed="true"] { border-color:var(--fg2); }
+  .period .top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .period .top > span { display:flex; flex-direction:column; gap:2px; }
+  .cur { display:inline-flex; flex:none; border:1px solid var(--line2); border-radius:8px; overflow:hidden; }
+  .cur button { font:inherit; font-size:.78rem; line-height:1; padding:6px 9px; background:var(--well); color:var(--fg2); border:0; cursor:pointer; }
+  .cur button[aria-pressed="true"] { background:var(--fg); color:#0b0b0b; }
+  .period .rate { font-size:.74rem; color:var(--muted); min-height:1.2em; }
   .period .t { font-weight:500; }
   .period .d { font-size:.8rem; color:var(--muted); }
   .period .np { font-family:var(--serif); font-size:1.9rem; line-height:1.15; }
@@ -269,18 +275,53 @@
     $('lede').replaceChildren('Since the first sale, NakeyNails has sold ', B(Math.round(s.Units).toLocaleString('en-US') + ' pens'), ' for ', B(usd(s.Sales, 0)), ' and made a net ' + (s.Net < 0 ? 'loss' : 'profit') + ' of ', B(usd(Math.abs(s.Net), 0)), ' after Amazon fees, ads and pen cost.');
   }
 
+  // ---------- dollar / rupee switch on the four period cards ----------
+  const FX = { rate: null, date: null, busy: null };
+  const cur = {};                       // card key -> 'usd' | 'inr'
+  const FX_FALLBACK = { rate: 92.30, date: '2026-12-18' };
+  async function getRate() {
+    if (FX.rate) return FX;
+    if (FX.busy) return FX.busy;
+    FX.busy = (async () => {
+      const tries = [
+        async () => { const j = await (await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json', { cache: 'no-store' })).json(); return { rate: j.usd.inr, date: j.date }; },
+        async () => { const j = await (await fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=INR', { cache: 'no-store' })).json(); return { rate: j.rates.INR, date: j.date }; },
+      ];
+      for (const t of tries) { try { const r = await t(); if (r.rate > 0) { FX.rate = r.rate; FX.date = r.date; FX.live = true; return FX; } } catch (e) { console.warn('rate', e); } }
+      FX.rate = FX_FALLBACK.rate; FX.date = FX_FALLBACK.date; FX.live = false; return FX;
+    })();
+    return FX.busy;
+  }
+  const inr = (v) => (v < -0.4 ? '−' : '') + '₹' + Math.round(Math.abs(v)).toLocaleString('en-IN');
+  const money = (v, k) => (cur[k] === 'inr' && FX.rate ? inr(v * FX.rate) : usd(v));
+
   function drawPeriods() {
     const host = $('periods'); host.replaceChildren();
     const ps = presets().filter((p) => ['today', 'yesterday', 'mtd', 'lm'].includes(p.k));
     for (const p of ps) {
       const s = sum(p.from, p.to);
-      const b = el('button', 'period'); b.type = 'button'; b.setAttribute('aria-pressed', String(st.key === p.k));
-      b.append(el('span', 't', p.n), el('span', 'd', p.from === p.to ? fmtD(p.from) : fmtD(p.from) + ' – ' + fmtD(p.to)));
-      b.append(el('span', 'np ' + sgn(s.Net), usd(s.Net)));
+      const b = el('div', 'period'); b.tabIndex = 0; b.setAttribute('role', 'button'); b.setAttribute('aria-pressed', String(st.key === p.k));
+      const head = el('div', 'top'), names = el('span');
+      names.append(el('span', 't', p.n), el('span', 'd', p.from === p.to ? fmtD(p.from) : fmtD(p.from) + ' – ' + fmtD(p.to)));
+      const sw = el('span', 'cur'); sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Currency');
+      for (const [c, label] of [['usd', '$'], ['inr', '₹']]) {
+        const x = el('button', null, label); x.type = 'button'; x.title = c === 'usd' ? 'Show in dollars' : 'Show in rupees';
+        x.setAttribute('aria-pressed', String((cur[p.k] || 'usd') === c));
+        x.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          if (c === 'inr') await getRate();
+          cur[p.k] = c; drawPeriods();
+        });
+        sw.append(x);
+      }
+      head.append(names, sw); b.append(head);
+      b.append(el('span', 'np ' + sgn(s.Net), money(s.Net, p.k)));
       const dl = el('dl');
-      for (const [k, v, c] of [['Sales', usd(s.Sales)], ['Units', String(Math.round(s.Units))], ['Ads', usd(s.Ads), sgn(s.Ads)], ['Amazon payout', usd(s.Payout)]]) dl.append(el('dt', null, k), el('dd', c || null, v));
+      for (const [k, v, c] of [['Sales', money(s.Sales, p.k)], ['Units', String(Math.round(s.Units))], ['Ads', money(s.Ads, p.k), sgn(s.Ads)], ['Amazon payout', money(s.Payout, p.k)]]) dl.append(el('dt', null, k), el('dd', c || null, v));
       b.append(dl);
+      b.append(el('span', 'rate', cur[p.k] === 'inr' && FX.rate ? 'At ₹' + FX.rate.toFixed(2) + ' per $ (' + (FX.live ? 'rate on ' : 'saved rate from ') + fmtD(FX.date) + ')' : ''));
       b.addEventListener('click', () => setRange(p.from, p.to, p.k));
+      b.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === b) { e.preventDefault(); setRange(p.from, p.to, p.k); } });
       host.append(b);
     }
   }
