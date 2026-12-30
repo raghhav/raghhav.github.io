@@ -258,10 +258,10 @@
     $('asof').textContent = onward.asof;
     const B = (t) => el('b', null, t); $('lede').replaceChildren('From October 2024 to ' + lastLbl + ', NakeyNails made a ' + (net < 0 ? 'loss' : 'profit') + ' of ', B(short(Math.abs(net))), '. You put in ', B(short(last.contrib)), ' and took out ', B(short(-last.payouts)), ' in Amazon payouts. Most of the gap between the two is ', B(short(last.stock)), ' of pens still in stock.');
     $('tNet').textContent = short(Math.abs(net)); $('tNetSub').textContent = 'October 2024 to ' + lastLbl;
-    $('tInv').textContent = short(last.stock); const endLbl = d3.utcFormat('%-d %b')(d3.utcDay.offset(d3.utcMonth.offset(mDate(last.month), 1), -1)); $('tInvSub').textContent = (onward.pens ? onward.pens.toLocaleString('en-IN') + ' pens at cost, ' : 'At cost, ') + endLbl;
+    $('tInv').textContent = short(last.stock); const endLbl = onward.end || d3.utcFormat('%-d %b')(d3.utcDay.offset(d3.utcMonth.offset(mDate(last.month), 1), -1)); $('tInvSub').textContent = (onward.pens ? onward.pens.toLocaleString('en-IN') + ' pens at cost, ' : 'At cost, ') + endLbl;
     $('tFund').textContent = short(last.contrib + last.payouts);
     $('tAr').textContent = short(last.ar_rel + last.ar_held);
-    $('tArSub').textContent = endLbl + ': ' + short(last.ar_rel) + ' in Seller Central, plus ' + short(last.ar_held) + ' of sales Amazon is still holding back';
+    $('tArSub').textContent = endLbl + ': ' + short(last.ar_rel) + ' in Seller Central or on its way to you, plus ' + short(last.ar_held) + ' of sales Amazon is still holding back';
     $('catSub').textContent = 'Cash paid by category, October 2024 to ' + lastLbl + '.';
     S.cum = []; let c = 0; months.forEach((m) => { const v = pnl.get(37)[m] || 0; c += v; S.cum.push({ month: m, net: v, cum: c }); });
     const notes = $('notes'); notes.replaceChildren(); (onward.notes || []).forEach(([k, v]) => { notes.append(el('dt', null, k), el('dd', null, v)); });
