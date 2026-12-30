@@ -198,7 +198,7 @@
     [12,'Amazon FBA inventory fees','group'],[13,'Storage fees','item2'],[14,'Inbound placement & carrier fees','item2'],[15,'Total FBA inventory fees','sub2'],[16,'Amazon fulfilment fees','item'],[17,'Amazon selling (referral) fees','item'],
     [18,'Amazon subscription fees','item'],[19,'Other Amazon.com charges on Amex','item'],[20,'Total Amazon costs','sub'],[21,'Cost of goods sold','group'],[22,'Pens sold (at cost)','item2'],[23,'Inventory adjustment (lost, damaged, liquidated, returned)','item2'],
     [24,'Total cost of goods sold','sub2'],[25,'Total cost of sales','sub'],[26,'Gross profit','total'],[27,'Operating expenses','head'],[28,'Product development & samples','item'],[29,'Bank & card charges','item'],[30,'Education & coaching','item'],
-    [31,'Freelancers & agencies','item'],[32,'Marketing & creators','item'],[33,'Software & subscriptions','item'],[34,'Testing & compliance','item'],[35,'Currency loss (gain)','item'],[36,'Total operating expenses','sub'],[37,'Net profit (loss)','total']];
+    [31,'Freelancers & agencies','item'],[32,'Marketing & creators','item'],[33,'Software & subscriptions','item'],[34,'Testing & compliance','item'],[34.5,'Donations','item'],[35,'Currency loss (gain)','item'],[36,'Total operating expenses','sub'],[37,'Net profit (loss)','total']];
   const BS_LINES = [['Assets','head'],['Current assets','group'],['Stock – inventory at cost','item2','stock'],['Amazon balance shown in Seller Central','item2','ar_rel'],['Sales Amazon is still holding back','item2','ar_held'],
     ['Total current assets','sub2','assets'],['Total assets','sub','assets'],['Liabilities','head'],['Credit cards and loans (see note)','item','zero'],['Total liabilities','sub','zero'],['Net assets','total','assets'],
     ['Equity','head'],['Contributions & investments','group'],['Owner contributions – Raghhav MS','item2','contrib'],['Total contributions & investments','sub2','contrib'],['Distributions & withdrawals','group'],
@@ -261,7 +261,7 @@
     $('tInv').textContent = short(last.stock); const endLbl = onward.end || d3.utcFormat('%-d %b')(d3.utcDay.offset(d3.utcMonth.offset(mDate(last.month), 1), -1)); $('tInvSub').textContent = (onward.pens ? onward.pens.toLocaleString('en-IN') + ' pens at cost, ' : 'At cost, ') + endLbl;
     $('tFund').textContent = short(last.contrib + last.payouts);
     $('tAr').textContent = short(last.ar_rel + last.ar_held);
-    $('tArSub').textContent = endLbl + ': ' + short(last.ar_rel) + ' in Seller Central or on its way to you, plus ' + short(last.ar_held) + ' of sales Amazon is still holding back';
+    $('tArSub').textContent = endLbl + ': ' + short(last.ar_rel) + ' in Seller Central, plus ' + short(last.ar_held) + ' of sales Amazon is still holding back';
     $('catSub').textContent = 'Cash paid by category, October 2024 to ' + lastLbl + '.';
     S.cum = []; let c = 0; months.forEach((m) => { const v = pnl.get(37)[m] || 0; c += v; S.cum.push({ month: m, net: v, cum: c }); });
     const notes = $('notes'); notes.replaceChildren(); (onward.notes || []).forEach(([k, v]) => { notes.append(el('dt', null, k), el('dd', null, v)); });

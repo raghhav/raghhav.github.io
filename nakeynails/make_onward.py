@@ -16,7 +16,7 @@ KEY = {'Stock – inventory at cost': 'stock', 'Amazon balance shown in Seller C
        'Current year earnings': 'cye', 'Retained earnings': 'ret', 'Total equity': 'equity'}
 def build(d):
     rd = lambda n: list(csv.DictReader(open(os.path.join(d, n), encoding='utf-8')))
-    pnl = [[int(r['order']), r['month'], float(r['amount'])] for r in rd('nakeynails-pnl-monthly-2026-11-onward.csv')]
+    pnl = [[float(r['order']), r['month'], float(r['amount'])] for r in rd('nakeynails-pnl-monthly-2026-11-onward.csv')]
     bs = {}
     for r in rd('nakeynails-balance-sheet-monthly-2026-11-onward.csv'):
         if r['line'] in KEY: bs.setdefault(r['month'], {'month': r['month']})[KEY[r['line']]] = float(r['amount'])
