@@ -196,11 +196,11 @@
   const PNL_LINES = [[0,'Sales','head'],[1,'Amazon sales (USA)','item'],[2,'Amazon sales returns','item'],[3,'Amazon shipping income','item'],[4,'Other Amazon income (reimbursements, liquidations)','item'],[5,'Total sales','sub'],
     [6,'Cost of sales','head'],[7,'Amazon ads & promotions','group'],[8,'Sponsored ads (incl. 18% tax on ads)','item2'],[9,'Promotional rebates','item2'],[10,'Coupon & Vine fees','item2'],[11,'Total ads & promotions','sub2'],
     [12,'Amazon FBA inventory fees','group'],[13,'Storage fees','item2'],[14,'Inbound placement & carrier fees','item2'],[15,'Total FBA inventory fees','sub2'],[16,'Amazon fulfilment fees','item'],[17,'Amazon selling (referral) fees','item'],
-    [18,'Amazon subscription fees','item'],[19,'Other Amazon.com charges on Amex','item'],[20,'Total Amazon costs','sub'],[21,'Cost of goods sold','group'],[22,'Pens sold (at cost)','item2'],[23,'Inventory adjustment (lost, damaged, liquidated, returned)','item2'],
+    [18,'Amazon subscription fees','item'],[20,'Total Amazon costs','sub'],[21,'Cost of goods sold','group'],[22,'Pens sold (at cost)','item2'],[23,'Inventory adjustment (lost, damaged, liquidated, returned)','item2'],
     [24,'Total cost of goods sold','sub2'],[25,'Total cost of sales','sub'],[26,'Gross profit','total'],[27,'Operating expenses','head'],[28,'Product development & samples','item'],[29,'Bank & card charges','item'],[30,'Education & coaching','item'],
     [31,'Freelancers & agencies','item'],[32,'Marketing & creators','item'],[33,'Software & subscriptions','item'],[34,'Testing & compliance','item'],[34.5,'Donations','item'],[35,'Currency loss (gain)','item'],[36,'Total operating expenses','sub'],[37,'Net profit (loss)','total']];
   const BS_LINES = [['Assets','head'],['Current assets','group'],['Stock – inventory at cost','item2','stock'],['Amazon balance shown in Seller Central','item2','ar_rel'],['Sales Amazon is still holding back','item2','ar_held'],
-    ['Total current assets','sub2','assets'],['Total assets','sub','assets'],['Liabilities','head'],['Credit cards and loans (see note)','item','zero'],['Total liabilities','sub','zero'],['Net assets','total','assets'],
+    ['Total current assets','sub2','assets'],['Total assets','sub','assets'],['Liabilities','head'],['Credit cards and loans (see note)','item','zero'],['Ads used, not billed yet','item','adsdue'],['Total liabilities','sub','adsdue'],['Net assets','total','net'],
     ['Equity','head'],['Contributions & investments','group'],['Owner contributions – Raghhav MS','item2','contrib'],['Total contributions & investments','sub2','contrib'],['Distributions & withdrawals','group'],
     ['Amazon payouts taken out – Raghhav MS','item2','payouts'],['Total distributions & withdrawals','sub2','payouts'],['Current year earnings','item','cye'],['Retained earnings','item','ret'],['Total equity','total','equity']];
 
@@ -248,7 +248,7 @@
     const order = new Map(PNL_LINES.map((l, i) => [l[0], i]));
     const pnl = new Map(); [...base.pnl, ...onward.pnl].forEach(([o, m, a]) => { if (!pnl.has(o)) pnl.set(o, {}); pnl.get(o)[m] = (pnl.get(o)[m] || 0) + a; });
     const months = [...new Set([...base.pnl, ...onward.pnl].map((r) => r[1]))].sort();
-    const bs = [...base.bs, ...onward.bs].sort((a, b) => (a.month < b.month ? -1 : 1));
+    const bs = [...base.bs, ...onward.bs].map((r) => { const o = { adsdue: 0, ...r }; Object.entries((onward.bsAdj || {})[r.month] || {}).forEach(([k, v]) => { o[k] = (o[k] || 0) + v; }); o.net = o.assets - o.adsdue; return o; }).sort((a, b) => (a.month < b.month ? -1 : 1));
     const ledger = [...base.ledger, ...onward.ledger].map(([id, date, account, description, amount, category, vendor, note]) => ({ id, date, month: date.slice(0, 7), account, description, amount, category, vendor, note }));
     const amazon = [...base.amazon, ...onward.amazon];
     S = { pnl, months, bs, ledger, amazon, balances: onward.balances, notes: onward.notes, sel: null, sort: 'date', dir: -1, q: '' };
@@ -309,7 +309,8 @@
     const M = ['2026-08', '2026-09', '2026-10'], RATE = 95.45, RUN2 = 2025, P = { sales: 0, ret: 0, ship: 0, promo: 0, fba: 0, sell: 0, units: 0, ads: 0, fixed: 0 };
     S.amazon.forEach((r) => { if (!M.includes(r.month)) return; const n = (k) => +r[k] || 0, b = r.bucket;
       if (b === 'Order' || b === 'Refund') { if (b === 'Order') { P.sales += n('product_sales'); P.units += n('quantity'); } else P.ret += n('product_sales'); P.ship += n('shipping_credits'); P.promo += n('promotional_rebates'); P.fba += n('fba_fees'); P.sell += n('selling_fees'); }
-      else if (b === 'Ads') P.ads += n('total'); else if (b === 'Storage' || b === 'Subscription' || b.startsWith('Amazon Fees')) P.fixed += n('total'); });
+      else if (b === 'Storage' || b === 'Subscription' || b.startsWith('Amazon Fees')) P.fixed += n('total'); });
+    P.ads = -M.reduce((s, m) => s + ((S.pnl.get(8) || {})[m] || 0), 0) / RATE;
     const run2 = -S.ledger.filter((r) => r.category === 'Inventory & manufacturing' && r.date >= '2026-02-01').reduce((s, r) => s + r.amount, 0);
     const penInr = run2 / RUN2, pen = penInr / RATE, nm = new Set(S.ledger.filter((r) => r.date >= '2025-06-01').map((r) => r.month)).size || 1;
     const over = -S.ledger.filter((r) => r.date >= '2025-06-01' && (r.category === 'Freelancers & agencies' || r.category === 'Software & tools')).reduce((s, r) => s + r.amount, 0) / nm;
